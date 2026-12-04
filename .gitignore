@@ -31,4 +31,10 @@ obj/
 
 # Docker local env (contiene credenziali)
 .env
+.env.docker
+.env.production
+.env.local
+
+# Node dependencies
+node_modules/
 

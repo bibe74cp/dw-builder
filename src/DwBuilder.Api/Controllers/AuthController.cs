@@ -49,12 +49,23 @@ public class AuthController : ControllerBase
         return Ok(token);
     }
 
+    /// <summary>
+    /// Creates a user. Anonymous callers can only create the very first user (bootstrap);
+    /// once at least one user exists, the caller must present a valid JWT.
+    /// </summary>
     [HttpPost("register")]
-    // [Authorize] // Temporarily disabled to create first user
+    [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
+        var isBootstrap = !_userManager.Users.Any();
+        if (!isBootstrap && User?.Identity?.IsAuthenticated != true)
+        {
+            return Unauthorized(new { message = "Authentication is required to register new users." });
+        }
+
         var user = new IdentityUser
         {
             UserName = request.Username,
@@ -68,7 +79,7 @@ public class AuthController : ControllerBase
             return BadRequest(new { errors });
         }
 
-        _logger.LogInformation("User {Username} registered by {Actor}", request.Username, User.Identity?.Name);
+        _logger.LogInformation("User {Username} registered by {Actor}", request.Username, User?.Identity?.Name ?? "bootstrap");
         return StatusCode(StatusCodes.Status201Created, new { message = "User created successfully." });
     }
 

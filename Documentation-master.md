@@ -868,17 +868,15 @@ dotnet ef database update --project ../DwBuilder.Infrastructure
 
 #### 5. Creazione Primo Utente
 
-Usare direttamente SQL Server Management Studio per inserire un utente admin:
+L'endpoint `POST /api/v1/auth/register` accetta chiamate anonime **solo finché non esiste nessun utente** (bootstrap). Creare il primo utente con una password robusta:
 
-```sql
--- L'hash corrisponde alla password "Password123!"
-INSERT INTO _meta.AspNetUsers (Id, UserName, NormalizedUserName, Email, NormalizedEmail, EmailConfirmed, PasswordHash, SecurityStamp, ConcurrencyStamp, PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount)
-VALUES (NEWID(), 'admin', 'ADMIN', 'admin@dwbuilder.local', 'ADMIN@DWBUILDER.LOCAL', 1, 
-'AQAAAAIAAYagAAAAEJ...', -- hash generato tramite Identity
-NEWID(), NEWID(), 0, 0, 0, 0);
+```bash
+curl -X POST https://localhost:5001/api/v1/auth/register   -H "Content-Type: application/json"   -d '{"username":"admin","email":"admin@example.com","password":"<password robusta>"}'
 ```
 
-**Oppure** (consigliato): registrare temporaneamente l'endpoint `/auth/register` senza `[Authorize]`, creare il primo utente, poi rimettere l'attributo `[Authorize]`.
+Dopo il primo utente l'endpoint richiede un JWT valido (`Authorization: Bearer <token>`).
+
+Solo in ambiente `Development` è possibile far creare automaticamente l'utente `dev_admin` impostando `Seed:DevAdminPassword` (o la variabile d'ambiente `DEV_ADMIN_PASSWORD`); senza password l'utente non viene creato.
 
 #### 6. Avvio Applicazione
 

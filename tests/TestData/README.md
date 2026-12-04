@@ -16,7 +16,7 @@ This folder contains SQL scripts to create a **test source database** with sampl
 2. **Connection string**:
    - Server: `localhost,1433`
    - User: `sa`
-   - Password: defined in `.env.docker` file (`SA_PASSWORD` variable)
+   - Password: defined in `.env` file (`SA_PASSWORD` variable)
    - TrustServerCertificate: `True`
 
 3. **Tools**:
@@ -180,4 +180,4 @@ dotnet ef database update
 
 ## Security Note
 
-**For test environment only.** Connection strings and credentials are stored in `.env.docker` (not committed to Git). Never use `sa` account credentials in production environments.
+**For test environment only.** Connection strings and credentials are stored in `.env` (not committed to Git). Never use `sa` account credentials in production environments.

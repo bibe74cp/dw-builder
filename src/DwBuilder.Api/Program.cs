@@ -35,6 +35,23 @@ if (!string.IsNullOrEmpty(envEncryptionKey))
     builder.Configuration["Encryption:Key"] = envEncryptionKey;
 }
 
+var envDevAdminPassword = Environment.GetEnvironmentVariable("DEV_ADMIN_PASSWORD");
+if (!string.IsNullOrEmpty(envDevAdminPassword))
+{
+    builder.Configuration["Seed:DevAdminPassword"] = envDevAdminPassword;
+}
+
+var secretProblems = DwBuilder.Api.StartupSecretsValidator.Validate(builder.Configuration);
+if (secretProblems.Count > 0)
+{
+    var message = "Insecure configuration: " + string.Join(" ", secretProblems);
+    if (!builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(message);
+    }
+    Console.Error.WriteLine($"[WARNING] {message}");
+}
+
 var envCorsOrigins = Environment.GetEnvironmentVariable("ALLOWED_CORS_ORIGINS");
 if (!string.IsNullOrEmpty(envCorsOrigins))
 {

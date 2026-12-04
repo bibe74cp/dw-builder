@@ -1,6 +1,7 @@
 using DwBuilder.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -24,8 +25,11 @@ public static class HostExtensions
         var context = services.GetRequiredService<DwBuilderDbContext>();
         context.Database.Migrate();
         
-        // Seed development data
-        SeedDevelopmentData(services).GetAwaiter().GetResult();
+        // Seed development data (never outside the Development environment)
+        if (services.GetRequiredService<IHostEnvironment>().IsDevelopment())
+        {
+            SeedDevelopmentData(services).GetAwaiter().GetResult();
+        }
         
         return host;
     }
@@ -38,10 +42,18 @@ public static class HostExtensions
         var userManager = services.GetRequiredService<UserManager<IdentityUser>>();
         var logger = services.GetRequiredService<ILogger<DwBuilderDbContext>>();
         
-        // Create development admin user
+        // The password is never hardcoded: set Seed:DevAdminPassword (or the DEV_ADMIN_PASSWORD
+        // environment variable) to have a development admin created. Otherwise create the
+        // first user through the bootstrap POST /api/v1/auth/register.
+        var devAdminPassword = services.GetRequiredService<IConfiguration>()["Seed:DevAdminPassword"];
+        if (string.IsNullOrWhiteSpace(devAdminPassword))
+        {
+            logger.LogInformation("Seed:DevAdminPassword not set: development admin user not created");
+            return;
+        }
+
         const string devAdminEmail = "dev_admin@dwbuilder.local";
         const string devAdminUsername = "dev_admin";
-        const string devAdminPassword = "SuchAStrongPassw0rd!";
         
         var existingUser = await userManager.FindByNameAsync(devAdminUsername);
         if (existingUser == null)
