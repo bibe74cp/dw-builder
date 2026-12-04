@@ -56,12 +56,12 @@ This checklist tracks the completion and validation of all FASE 5 test scenarios
   - Server: `localhost,1433`
   - Database: `TestSourceDB`
   - User: `sa`
-  - Password: from `.env.docker`
+  - Password: from `.env`
 - [ ] Connection manager `DW_Connection` configured:
   - Server: `localhost,1433`
   - Database: `DwBuilderDW`
   - User: `sa`
-  - Password: from `.env.docker`
+  - Password: from `.env`
 - [ ] Both connections tested successfully
 
 ---

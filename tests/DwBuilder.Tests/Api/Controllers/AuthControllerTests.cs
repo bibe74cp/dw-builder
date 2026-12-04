@@ -1,5 +1,6 @@
 using DwBuilder.Api.Controllers;
 using FluentAssertions;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -33,8 +34,20 @@ public class AuthControllerTests
         
         _loggerMock = new Mock<ILogger<AuthController>>();
         
-        _controller = new AuthController(_userManagerMock.Object, _configurationMock.Object, _loggerMock.Object);
+        _controller = new AuthController(_userManagerMock.Object, _configurationMock.Object, _loggerMock.Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
     }
+
+    private void SetupExistingUsers(bool any) =>
+        _userManagerMock
+            .Setup(um => um.Users)
+            .Returns((any ? new List<IdentityUser> { new() { UserName = "existing" } } : new List<IdentityUser>()).AsQueryable());
+
+    private void AuthenticateCaller() =>
+        _controller.ControllerContext.HttpContext.User =
+            new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, "existing") }, "Test"));
 
     [Fact]
     public async Task Login_WithValidCredentials_ShouldReturnToken()
@@ -109,10 +122,45 @@ public class AuthControllerTests
     }
 
     [Fact]
+    public async Task Register_WhenUsersExistAndCallerIsAnonymous_ShouldReturnUnauthorized()
+    {
+        // Arrange
+        var request = new RegisterRequest("attacker", "attacker@example.com", "Password123!");
+        SetupExistingUsers(any: true);
+
+        // Act
+        var result = await _controller.Register(request);
+
+        // Assert
+        result.Should().BeOfType<UnauthorizedObjectResult>();
+        _userManagerMock.Verify(um => um.CreateAsync(It.IsAny<IdentityUser>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Register_WhenUsersExistAndCallerIsAuthenticated_ShouldCreateUser()
+    {
+        // Arrange
+        var request = new RegisterRequest("newuser", "new@example.com", "Password123!");
+        SetupExistingUsers(any: true);
+        AuthenticateCaller();
+
+        _userManagerMock
+            .Setup(um => um.CreateAsync(It.IsAny<IdentityUser>(), "Password123!"))
+            .ReturnsAsync(IdentityResult.Success);
+
+        // Act
+        var result = await _controller.Register(request);
+
+        // Assert
+        result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status201Created);
+    }
+
+    [Fact]
     public async Task Register_WithValidData_ShouldCreateUser()
     {
         // Arrange
         var request = new RegisterRequest("newuser", "new@example.com", "Password123!");
+        SetupExistingUsers(any: false);
         
         _userManagerMock
             .Setup(um => um.CreateAsync(It.IsAny<IdentityUser>(), "Password123!"))
@@ -135,6 +183,8 @@ public class AuthControllerTests
     {
         // Arrange
         var request = new RegisterRequest("newuser", "new@example.com", "weak");
+        SetupExistingUsers(any: true);
+        AuthenticateCaller();
         
         var errors = new[]
         {
@@ -157,6 +207,8 @@ public class AuthControllerTests
     {
         // Arrange
         var request = new RegisterRequest("existinguser", "new@example.com", "Password123!");
+        SetupExistingUsers(any: true);
+        AuthenticateCaller();
         
         var errors = new[]
         {

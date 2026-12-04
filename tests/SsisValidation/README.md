@@ -26,7 +26,7 @@ This folder contains SQL validation scripts to verify SSIS package execution res
 3. **SQL Server connection:**
    - Server: `localhost,1433`
    - Database: `DwBuilderDW` (for validation scripts)
-   - User: `sa` / Password: from `.env.docker`
+   - User: `sa` / Password: from `.env`
 
 ---
 
